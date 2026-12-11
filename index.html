@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TOHO-UD CINEMA 渋谷 - 座席予約</title>
+  <style>
+    :root {
+      --bg-page: #f4f6f9;
+      --bg-card: #ffffff;
+      --bg-subtle: #eef2f7;
+      --text-main: #1a202c;
+      --text-muted: #4a5568;
+      --border-color: #cbd5e0;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --accent-green: #15803d;
+      --accent-amber: #b45309;
+      --seat-avail-bg: #ffffff;
+      --seat-avail-border: #2563eb;
+      --seat-sel-bg: #15803d;
+      --seat-sel-border: #14532d;
+      --seat-sold-bg: #e2e8f0;
+      --seat-sold-border: #94a3b8;
+      --seat-wc-bg: #eff6ff;
+      --seat-wc-border: #0284c7;
+      --focus-ring: #f59e0b;
+      --base-font-size: 16px;
+    }
+
+    html.font-large {
+      --base-font-size: 19px;
+    }
+
+    html.font-xlarge {
+      --base-font-size: 22px;
+    }
+
+    html.high-contrast {
+      --bg-page: #000000;
+      --bg-card: #0a0a0a;
+      --bg-subtle: #1a1a1a;
+      --text-main: #ffffff;
+      --text-muted: #e2e8f0;
+      --border-color: #ffffff;
+      --primary: #facc15;
+      --primary-hover: #eab308;
+      --accent-green: #4ade80;
+      --accent-amber: #fbbf24;
+      --seat-avail-bg: #000000;
+      --seat-avail-border: #ffffff;
+      --seat-sel-bg: #facc15;
+      --seat-sel-border: #ffffff;
+      --seat-sold-bg: #262626;
+      --seat-sold-border: #737373;
+      --seat-wc-bg: #000000;
+      --seat-wc-border: #38bdf8;
+      --focus-ring: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+      font-size: var(--base-font-size);
+      line-height: 1.6;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    /* 1カラム中央レイアウト */
+    .page-wrapper {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 20px 16px;
+    }
+
+    /* アクセシビリティバー */
+    .a11y-bar {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .a11y-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .a11y-label {
+      font-size: 0.85em;
+      font-weight: bold;
+      color: var(--text-muted);
+      margin-right: 4px;
+    }
+
+    .pill-btn {
+      background-color: var(--bg-subtle);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 0.85em;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .pill-btn[aria-pressed="true"] {
+      background-color: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    html.high-contrast .pill-btn[aria-pressed="true"] {
+      color: #000000;
+    }
+
+    select.lang-select {
+      background-color: var(--bg-subtle);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 0.85em;
+      font-weight: bold;
+    }
+
+    /* ヘッダー＆上映情報 */
+    .cinema-header {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .cinema-brand {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+
+    .cinema-name {
+      font-size: 1.2em;
+      font-weight: bold;
+      letter-spacing: 0.03em;
+    }
+
+    .movie-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .movie-title {
+      font-size: 1.3em;
+      font-weight: bold;
+      margin: 0;
+    }
+
+    .movie-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.88em;
+    }
+
+    .meta-badge {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-weight: bold;
+    }
+
+    /* 4段階ステップバー */
+    .step-bar {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+    }
+
+    .step-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .step-item {
+      text-align: center;
+      padding: 8px 6px;
+      border-radius: 6px;
+      background-color: var(--bg-subtle);
+      color: var(--text-muted);
+      font-size: 0.85em;
+      font-weight: bold;
+      border: 1px solid var(--border-color);
+    }
+
+    .step-item.done {
+      color: var(--accent-green);
+      border-color: var(--accent-green);
+    }
+
+    .step-item.current {
+      background-color: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    html.high-contrast .step-item.current {
+      color: #000000;
+    }
+
+    /* メインカード */
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .section-title {
+      font-size: 1.1em;
+      font-weight: bold;
+      margin: 0 0 12px 0;
+      padding-left: 10px;
+      border-left: 4px solid var(--primary);
+    }
+
+    /* 凡例 */
+    .legend-box {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      font-size: 0.9em;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: bold;
+    }
+
+    .legend-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 5px;
+      font-size: 0.85em;
+      font-weight: bold;
+    }
+
+    .icon-avail {
+      background-color: var(--seat-avail-bg);
+      border: 2px solid var(--seat-avail-border);
+      color: var(--seat-avail-border);
+    }
+
+    .icon-sel {
+      background-color: var(--seat-sel-bg);
+      border: 2px solid var(--seat-sel-border);
+      color: #ffffff;
+    }
+
+    html.high-contrast .icon-sel {
+      color: #000000;
+    }
+
+    .icon-sold {
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--seat-sold-bg),
+        var(--seat-sold-bg) 4px,
+        var(--seat-sold-border) 4px,
+        var(--seat-sold-border) 6px
+      );
+      border: 2px solid var(--seat-sold-border);
+      color: var(--text-main);
+    }
+
+    .icon-wc {
+      background-color: var(--seat-wc-bg);
+      border: 2px dashed var(--seat-wc-border);
+      color: var(--seat-wc-border);
+    }
+
+    /* スクリーン表示 */
+    .screen-area {
+      text-align: center;
+      margin: 14px auto 20px auto;
+      max-width: 520px;
+    }
+
+    .screen-bar {
+      height: 14px;
+      background: linear-gradient(to bottom, #94a3b8, #cbd5e1);
+      border-radius: 50% / 100% 100% 0 0;
+      border: 1px solid var(--border-color);
+    }
+
+    .screen-label {
+      font-size: 0.85em;
+      font-weight: bold;
+      color: var(--text-muted);
+      margin-top: 4px;
+      letter-spacing: 0.15em;
+    }
+
+    /* 座席グリッド */
+    .seat-scroll {
+      overflow-x: auto;
+      padding-bottom: 8px;
+    }
+
+    .seat-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 560px;
+      align-items: center;
+    }
+
+    .seat-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .row-label {
+      width: 24px;
+      text-align: center;
+      font-weight: bold;
+      color: var(--text-muted);
+      font-size: 0.9em;
+    }
+
+    .aisle-gap {
+      width: 18px;
+    }
+
+    .seat-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 6px;
+      font-size: 0.78em;
+      font-weight: bold;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.1;
+      padding: 0;
+      transition: transform 0.1s;
+    }
+
+    .seat-btn.avail {
+      background-color: var(--seat-avail-bg);
+      border: 2px solid
