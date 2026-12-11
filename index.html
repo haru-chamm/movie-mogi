@@ -391,8 +391,627 @@
       padding: 0;
       transition: transform 0.1s;
     }
-.seat-btn.avail {
-  background-color: var(--seat-avail-bg);
-  border: 2px solid #ccc;
-}
-    
+
+    .seat-btn.avail {
+      background-color: var(--seat-avail-bg);
+      border: 2px solid var(--seat-avail-border);
+      color: var(--text-main);
+    }
+
+    .seat-btn.avail:hover {
+      transform: scale(1.06);
+    }
+
+    .seat-btn.selected {
+      background-color: var(--seat-sel-bg);
+      border: 2px solid var(--seat-sel-border);
+      color: #ffffff;
+    }
+
+    html.high-contrast .seat-btn.selected {
+      color: #000000;
+    }
+
+    .seat-btn.sold {
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--seat-sold-bg),
+        var(--seat-sold-bg) 4px,
+        var(--seat-sold-border) 4px,
+        var(--seat-sold-border) 6px
+      );
+      border: 2px solid var(--seat-sold-border);
+      color: var(--text-main);
+      cursor: not-allowed;
+    }
+
+    .seat-btn.wheelchair {
+      background-color: var(--seat-wc-bg);
+      border: 2px dashed var(--seat-wc-border);
+      color: var(--text-main);
+    }
+
+    .seat-btn.wheelchair.selected {
+      background-color: var(--seat-sel-bg);
+      border: 2px solid var(--seat-sel-border);
+      color: #ffffff;
+    }
+
+    /* 動線＆バリアフリー案内 */
+    .barrierfree-bar {
+      margin-top: 14px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.88em;
+      font-weight: bold;
+    }
+
+    /* 選択座席・券種・エラー防止エリア */
+    .ticket-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      margin-bottom: 8px;
+      background-color: var(--bg-subtle);
+    }
+
+    .ticket-select {
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-color);
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      font-size: 0.95em;
+      font-weight: bold;
+    }
+
+    .summary-footer {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 2px solid var(--border-color);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .total-price {
+      font-size: 1.35em;
+      font-weight: bold;
+      color: var(--primary);
+    }
+
+    .action-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-subtle);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 0.95em;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 22px;
+      font-size: 1em;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    html.high-contrast .btn-primary {
+      color: #000000;
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .guide-alert {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      background-color: var(--bg-subtle);
+      border-left: 4px solid var(--accent-amber);
+      font-size: 0.9em;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="page-wrapper">
+    <main>
+      <!-- アクセシビリティ設定バー -->
+      <div class="a11y-bar" role="region" aria-label="表示と音声の設定">
+        <div class="a11y-group">
+          <span class="a11y-label" data-i18n="fontSizeLabel">文字サイズ:</span>
+          <button type="button" class="pill-btn font-btn" data-size="normal" aria-pressed="true">標準</button>
+          <button type="button" class="pill-btn font-btn" data-size="large" aria-pressed="false">大</button>
+          <button type="button" class="pill-btn font-btn" data-size="xlarge" aria-pressed="false">特大</button>
+        </div>
+
+        <div class="a11y-group">
+          <button type="button" id="contrastBtn" class="pill-btn" aria-pressed="false" data-i18n="contrastBtn">
+            ハイコントラスト表示
+          </button>
+        </div>
+
+        <div class="a11y-group">
+          <label for="langSelect" class="a11y-label" data-i18n="langLabel">言語:</label>
+          <select id="langSelect" class="lang-select">
+            <option value="ja">日本語</option>
+            <option value="easy">やさしいにほんご</option>
+            <option value="en">English</option>
+          </select>
+        </div>
+
+        <div class="a11y-group">
+          <button type="button" id="voiceBtn" class="pill-btn" data-i18n="voiceBtn">
+            🔊 選択状況を音声で確認
+          </button>
+        </div>
+      </div>
+
+      <!-- 映画館・上映情報ヘッダー -->
+      <header class="cinema-header">
+        <div class="cinema-brand">
+          <span class="cinema-name">TOHO-UD CINEMA 渋谷</span>
+          <span class="meta-badge" data-i18n="screenInfo">スクリーン3（バリアフリー対応劇場）</span>
+        </div>
+        <div class="movie-meta">
+          <h1 class="movie-title" data-i18n="movieTitle">星屑のアルゴリズム</h1>
+          <div class="movie-tags">
+            <span class="meta-badge" data-i18n="showDate">2026年12月12日(土) 14:30〜16:35</span>
+            <span class="meta-badge" data-i18n="subtitleTag">日本語字幕・音声ガイド対応上映</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- 4段階ステップバー -->
+      <nav class="step-bar" aria-label="予約ステップ">
+        <ol class="step-list">
+          <li class="step-item done" data-i18n="step1">1. 作品・時間 ✓</li>
+          <li class="step-item current" aria-current="step" data-i18n="step2">2. 座席・券種選択</li>
+          <li class="step-item" data-i18n="step3">3. 内容確認・お支払い</li>
+          <li class="step-item" data-i18n="step4">4. 予約完了</li>
+        </ol>
+      </nav>
+
+      <!-- 座席選択エリア -->
+      <section class="card" aria-labelledby="seatSectionTitle">
+        <h2 id="seatSectionTitle" class="section-title" data-i18n="selectSeatHeading">座席を選択してください（最大6席まで）</h2>
+
+        <!-- 凡例 -->
+        <div class="legend-box">
+          <div class="legend-item">
+            <span class="legend-icon icon-avail" aria-hidden="true">○</span>
+            <span data-i18n="legendAvail">空席（○）</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-icon icon-sel" aria-hidden="true">✓</span>
+            <span data-i18n="legendSel">選択中（✓）</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-icon icon-sold" aria-hidden="true">×</span>
+            <span data-i18n="legendSold">購入済（×・斜線）</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-icon icon-wc" aria-hidden="true">♿</span>
+            <span data-i18n="legendWc">車椅子スペース（♿）</span>
+          </div>
+        </div>
+
+        <!-- スクリーン -->
+        <div class="screen-area" aria-hidden="true">
+          <div class="screen-bar"></div>
+          <div class="screen-label">SCREEN</div>
+        </div>
+
+        <!-- 座席マップ -->
+        <div class="seat-scroll">
+          <div id="seatGrid" class="seat-grid" role="group" aria-label="座席表"></div>
+        </div>
+
+        <!-- 車椅子スペースと段差なし動線案内 -->
+        <div class="barrierfree-bar">
+          <span data-i18n="bfEntry">🚪 出入口（段差なし・スロープ対応）：G列後方 左側</span>
+          <span data-i18n="bfWcNote">♿ G-3・G-4は車椅子スペース（隣接のG-2・G-5は付添者優先席）</span>
+        </div>
+      </section>
+
+      <!-- 券種選択・確認エリア -->
+      <section class="card" aria-labelledby="ticketSectionTitle">
+        <h2 id="ticketSectionTitle" class="section-title" data-i18n="ticketHeading">選択中の座席・券種</h2>
+
+        <div id="selectedListContainer"></div>
+
+        <div id="guideMessage" class="guide-alert" role="status" aria-live="polite" data-i18n="guideEmpty">
+          座席表から希望の座席（○ または ♿）をクリックしてください。誤操作を防ぐため、選択解除は確認付きで行えます。
+        </div>
+
+        <div class="summary-footer">
+          <div>
+            <span data-i18n="totalLabel">合計金額（税込）：</span>
+            <span id="totalPrice" class="total-price">0円</span>
+          </div>
+          <div class="action-btns">
+            <button type="button" id="resetBtn" class="btn-secondary" data-i18n="resetBtn">選択をすべて解除</button>
+            <button type="button" id="confirmBtn" class="btn-primary" disabled data-i18n="nextBtn">内容確認へ進む</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // ===== 1. 多言語辞書 =====
+    const I18N = {
+      ja: {
+        fontSizeLabel: "文字サイズ:",
+        contrastBtn: "ハイコントラスト表示",
+        langLabel: "言語:",
+        voiceBtn: "🔊 選択状況を音声で確認",
+        screenInfo: "スクリーン3（バリアフリー対応劇場）",
+        movieTitle: "星屑のアルゴリズム",
+        showDate: "2026年12月12日(土) 14:30〜16:35",
+        subtitleTag: "日本語字幕・音声ガイド対応上映",
+        step1: "1. 作品・時間 ✓",
+        step2: "2. 座席・券種選択",
+        step3: "3. 内容確認・お支払い",
+        step4: "4. 予約完了",
+        selectSeatHeading: "座席を選択してください（最大6席まで）",
+        legendAvail: "空席（○）",
+        legendSel: "選択中（✓）",
+        legendSold: "購入済（×・斜線）",
+        legendWc: "車椅子スペース（♿）",
+        bfEntry: "🚪 出入口（段差なし・スロープ対応）：G列後方 左側",
+        bfWcNote: "♿ G-3・G-4は車椅子スペース（隣接のG-2・G-5は付添者優先席）",
+        ticketHeading: "選択中の座席・券種",
+        guideEmpty: "座席表から希望の座席（○ または ♿）をクリックしてください。誤操作を防ぐため、選択解除は確認付きで行えます。",
+        totalLabel: "合計金額（税込）：",
+        resetBtn: "選択をすべて解除",
+        nextBtn: "内容確認へ進む"
+      },
+      easy: {
+        fontSizeLabel: "もじの おおきさ:",
+        contrastBtn: "くっきり いろわけ",
+        langLabel: "ことば:",
+        voiceBtn: "🔊 えらんだ せきを こえで きく",
+        screenInfo: "スクリーン3（くるまいすでも 安心な へや）",
+        movieTitle: "ほしくずの アルゴリズム",
+        showDate: "2026ねん 12がつ 12にち(ど) 14:30〜16:35",
+        subtitleTag: "にほんご じまく・おんせい ガイド あり",
+        step1: "1. えいが・じかん ✓",
+        step2: "2. せき・チケット",
+        step3: "3. かくにん・おかね",
+        step4: "4. よやく かんりょう",
+        selectSeatHeading: "すわりたい せきを えらんで ください（6せき まで）",
+        legendAvail: "あいている（○）",
+        legendSel: "えらんでいる（✓）",
+        legendSold: "うりきれ（×）",
+        legendWc: "くるまいす（♿）",
+        bfEntry: "🚪 でいりぐち（だんさ なし）：Gれつの うしろ ひだりがわ",
+        bfWcNote: "♿ G-3と G-4は くるまいす用（となりの G-2・G-5は いっしょに くる人用）",
+        ticketHeading: "えらんだ せきと チケットの しゅるい",
+        guideEmpty: "うえの ずから ○ か ♿ の せきを おして ください。",
+        totalLabel: "ごうけい（ぜいこみ）：",
+        resetBtn: "ぜんぶ とりけす",
+        nextBtn: "かくにんへ すすむ"
+      },
+      en: {
+        fontSizeLabel: "Text Size:",
+        contrastBtn: "High Contrast",
+        langLabel: "Language:",
+        voiceBtn: "🔊 Read Selection Aloud",
+        screenInfo: "Screen 3 (Barrier-Free Auditorium)",
+        movieTitle: "Algorithm of Stardust",
+        showDate: "Sat, Dec 12, 2026 | 14:30 - 16:35",
+        subtitleTag: "Japanese Subtitles & Audio Description Available",
+        step1: "1. Movie & Time ✓",
+        step2: "2. Seats & Tickets",
+        step3: "3. Review & Pay",
+        step4: "4. Complete",
+        selectSeatHeading: "Select Your Seats (Up to 6 seats)",
+        legendAvail: "Available (○)",
+        legendSel: "Selected (✓)",
+        legendSold: "Sold (×)",
+        legendWc: "Wheelchair Space (♿)",
+        bfEntry: "🚪 Step-Free Entrance / Ramp: Rear Left behind Row G",
+        bfWcNote: "♿ G-3 & G-4: Wheelchair Spaces (G-2 & G-5 reserved for companions)",
+        ticketHeading: "Selected Seats & Ticket Types",
+        guideEmpty: "Click an available seat (○ or ♿) on the seating chart above.",
+        totalLabel: "Total (Tax incl.):",
+        resetBtn: "Clear All",
+        nextBtn: "Proceed to Review"
+      }
+    };
+
+    const TICKET_TYPES = [
+      { id: "general", name: "一般", price: 2000 },
+      { id: "student", name: "大学生・高校生", price: 1500 },
+      { id: "child", name: "中学生・小学生・幼児", price: 1000 },
+      { id: "disability", name: "障がい者割引（付添1名同額）", price: 1000 }
+    ];
+
+    // ===== 2. 座席データ生成（A〜G列 × 1〜12番） =====
+    const ROWS = ["A", "B", "C", "D", "E", "F", "G"];
+    const SOLD_SEATS = new Set([
+      "B-5", "B-6", "C-4", "C-7", "C-8",
+      "D-5", "D-6", "D-7", "E-6", "E-7", "F-3", "F-10"
+    ]);
+    const WHEELCHAIR_SEATS = new Set(["G-3", "G-4"]);
+
+    // 初期状態は未選択（生徒が自分で席を選んで試せるように）
+    const selectedSeats = new Map();
+
+    let resetConfirmPending = false;
+    let currentLang = "ja";
+
+    // ===== 3. 座席表の描画 =====
+    const seatGridEl = document.getElementById("seatGrid");
+
+    function renderSeats() {
+      seatGridEl.innerHTML = "";
+      ROWS.forEach((row) => {
+        const rowEl = document.createElement("div");
+        rowEl.className = "seat-row";
+
+        const leftLabel = document.createElement("span");
+        leftLabel.className = "row-label";
+        leftLabel.textContent = row;
+        rowEl.appendChild(leftLabel);
+
+        for (let col = 1; col <= 12; col++) {
+          if (col === 4 || col === 10) {
+            const gap = document.createElement("span");
+            gap.className = "aisle-gap";
+            gap.setAttribute("aria-hidden", "true");
+            rowEl.appendChild(gap);
+          }
+
+          const seatId = `${row}-${col}`;
+          const isSold = SOLD_SEATS.has(seatId);
+          const isWc = WHEELCHAIR_SEATS.has(seatId);
+          const isSel = selectedSeats.has(seatId);
+
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "seat-btn";
+
+          let symbol = "○";
+          let statusText = "空席";
+          if (isSold) {
+            btn.classList.add("sold");
+            btn.disabled = true;
+            symbol = "×";
+            statusText = "購入済";
+          } else if (isWc) {
+            btn.classList.add("wheelchair");
+            symbol = "♿";
+            statusText = "車椅子スペース";
+          } else {
+            btn.classList.add("avail");
+          }
+
+          if (isSel) {
+            btn.classList.add("selected");
+            symbol = "✓";
+            statusText = "選択中";
+          }
+
+          btn.setAttribute("aria-pressed", isSel ? "true" : "false");
+          btn.setAttribute("aria-label", `${row}列${col}番 ${statusText}`);
+          btn.innerHTML = `<span>${symbol}</span><span>${col}</span>`;
+
+          if (!isSold) {
+            btn.addEventListener("click", () => toggleSeat(seatId, isWc));
+          }
+
+          rowEl.appendChild(btn);
+        }
+
+        const rightLabel = document.createElement("span");
+        rightLabel.className = "row-label";
+        rightLabel.textContent = row;
+        rowEl.appendChild(rightLabel);
+
+        seatGridEl.appendChild(rowEl);
+      });
+    }
+
+    function toggleSeat(seatId, isWc) {
+      resetConfirmPending = false;
+      const resetBtn = document.getElementById("resetBtn");
+      resetBtn.textContent = I18N[currentLang].resetBtn;
+
+      const guideEl = document.getElementById("guideMessage");
+
+      if (selectedSeats.has(seatId)) {
+        selectedSeats.delete(seatId);
+        guideEl.textContent = `座席 ${seatId} の選択を解除しました。`;
+      } else {
+        if (selectedSeats.size >= 6) {
+          guideEl.textContent = "一度に予約できるのは最大6席までです。変更する場合は選択中の席を解除してください。";
+          return;
+        }
+        selectedSeats.set(seatId, isWc ? "disability" : "general");
+        guideEl.textContent = isWc
+          ? `車椅子スペース ${seatId} を選択しました。付添者様がいる場合は隣の席もご選択いただけます。`
+          : `座席 ${seatId} を選択しました。下で券種を変更できます。`;
+      }
+
+      renderSeats();
+      renderSelectedTickets();
+    }
+
+    // ===== 4. 選択座席・券種リストの描画 =====
+    function renderSelectedTickets() {
+      const container = document.getElementById("selectedListContainer");
+      const totalEl = document.getElementById("totalPrice");
+      const confirmBtn = document.getElementById("confirmBtn");
+
+      container.innerHTML = "";
+      let total = 0;
+
+      if (selectedSeats.size === 0) {
+        totalEl.textContent = "0円";
+        confirmBtn.disabled = true;
+        return;
+      }
+
+      confirmBtn.disabled = false;
+
+      selectedSeats.forEach((ticketId, seatId) => {
+        const ticketObj = TICKET_TYPES.find((t) => t.id === ticketId) || TICKET_TYPES[0];
+        total += ticketObj.price;
+
+        const row = document.createElement("div");
+        row.className = "ticket-row";
+
+        const label = document.createElement("div");
+        label.innerHTML = `<strong>座席 ${seatId}</strong>${WHEELCHAIR_SEATS.has(seatId) ? "（♿ 車椅子スペース）" : ""}`;
+
+        const controls = document.createElement("div");
+        controls.style.display = "flex";
+        controls.style.alignItems = "center";
+        controls.style.gap = "8px";
+
+        const select = document.createElement("select");
+        select.className = "ticket-select";
+        select.setAttribute("aria-label", `座席 ${seatId} の券種`);
+        TICKET_TYPES.forEach((t) => {
+          const opt = document.createElement("option");
+          opt.value = t.id;
+          opt.textContent = `${t.name}（${t.price.toLocaleString()}円）`;
+          if (t.id === ticketId) opt.selected = true;
+          select.appendChild(opt);
+        });
+
+        select.addEventListener("change", (e) => {
+          selectedSeats.set(seatId, e.target.value);
+          renderSelectedTickets();
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "pill-btn";
+        delBtn.textContent = "解除";
+        delBtn.setAttribute("aria-label", `座席 ${seatId} を解除`);
+        delBtn.addEventListener("click", () => {
+          selectedSeats.delete(seatId);
+          renderSeats();
+          renderSelectedTickets();
+        });
+
+        controls.appendChild(select);
+        controls.appendChild(delBtn);
+
+        row.appendChild(label);
+        row.appendChild(controls);
+        container.appendChild(row);
+      });
+
+      totalEl.textContent = `${total.toLocaleString()}円`;
+    }
+
+    // ===== 5. アクセシビリティ機能（文字サイズ・コントラスト・言語・音声・2段階リセット） =====
+    document.querySelectorAll(".font-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".font-btn").forEach((b) => b.setAttribute("aria-pressed", "false"));
+        btn.setAttribute("aria-pressed", "true");
+        const size = btn.dataset.size;
+        document.documentElement.classList.remove("font-large", "font-xlarge");
+        if (size === "large") document.documentElement.classList.add("font-large");
+        if (size === "xlarge") document.documentElement.classList.add("font-xlarge");
+      });
+    });
+
+    const contrastBtn = document.getElementById("contrastBtn");
+    contrastBtn.addEventListener("click", () => {
+      const isPressed = contrastBtn.getAttribute("aria-pressed") === "true";
+      contrastBtn.setAttribute("aria-pressed", String(!isPressed));
+      document.documentElement.classList.toggle("high-contrast", !isPressed);
+    });
+
+    const langSelect = document.getElementById("langSelect");
+    langSelect.addEventListener("change", (e) => {
+      currentLang = e.target.value;
+      const dict = I18N[currentLang];
+      document.querySelectorAll("[data-i18n]").forEach((el) => {
+        const key = el.dataset.i18n;
+        if (dict[key]) el.textContent = dict[key];
+      });
+    });
+
+    document.getElementById("voiceBtn").addEventListener("click", () => {
+      const seatNames = Array.from(selectedSeats.keys()).join("、");
+      const totalText = document.getElementById("totalPrice").textContent;
+      const message =
+        selectedSeats.size === 0
+          ? "現在、座席は選択されていません。座席表から空席を選んでください。"
+          : `現在、${seatNames} の計${selectedSeats.size}席を選択中です。合計金額は${totalText}です。`;
+
+      document.getElementById("guideMessage").textContent = `🔊 音声ガイド: ${message}`;
+
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(message);
+        utter.lang = currentLang === "en" ? "en-US" : "ja-JP";
+        window.speechSynthesis.speak(utter);
+      }
+    });
+
+    const resetBtn = document.getElementById("resetBtn");
+    resetBtn.addEventListener("click", () => {
+      if (selectedSeats.size === 0) return;
+      const guideEl = document.getElementById("guideMessage");
+      if (!resetConfirmPending) {
+        resetConfirmPending = true;
+        resetBtn.textContent = "本当にすべて解除しますか？（再クリックで確定）";
+        guideEl.textContent = "【誤操作防止】すべての座席選択を解除する場合は、もう一度ボタンを押してください。";
+      } else {
+        selectedSeats.clear();
+        resetConfirmPending = false;
+        resetBtn.textContent = I18N[currentLang].resetBtn;
+        guideEl.textContent = "すべての選択を解除しました。";
+        renderSeats();
+        renderSelectedTickets();
+      }
+    });
+
+    document.getElementById("confirmBtn").addEventListener("click", () => {
+      const seats = Array.from(selectedSeats.keys()).join(", ");
+      const total = document.getElementById("totalPrice").textContent;
+      document.getElementById("guideMessage").textContent =
+        `✅ 確認画面へ進みます（選択座席: ${seats} / 合計: ${total}）`;
+    });
+
+    // 初期化
+    renderSeats();
+    renderSelectedTickets();
+  </script>
+</body>
+</html>
